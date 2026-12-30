@@ -325,6 +325,30 @@ class ConverterTest extends TestCase {
 		$this->assertStringContainsString( '<!-- wp:core/paragraph -->', $out );
 		$this->assertStringContainsString( 'fallback text', $out );
 	}
+
+	/**
+	 * 未対応ノードのフォールバック段落でテキストが HTML エスケープされること（セキュリティ）。
+	 */
+	public function test_unknown_node_fallback_escapes_html(): void {
+		$rich = array(
+			'nodes' => array(
+				array(
+					'type'  => 'SOME_FUTURE_TYPE',
+					'nodes' => array(
+						array(
+							'type'     => 'TEXT',
+							'textData' => array( 'text' => '<img src=x onerror=alert(1)>' ),
+						),
+					),
+				),
+			),
+		);
+
+		$out = $this->converter->convert( $rich );
+
+		$this->assertStringContainsString( '&lt;img src=x onerror=alert(1)&gt;', $out );
+		$this->assertStringNotContainsString( '<img', $out );
+	}
 }
 
 /**

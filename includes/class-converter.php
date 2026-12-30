@@ -90,9 +90,10 @@ class NExT_Wix2WP_Converter {
 				return $this->convert_link_preview( $node );
 			default:
 				// 未対応ノードはテキストを抽出して paragraph に.
+				// extract_text() は Wix 由来の生テキストを返すため必ずエスケープする.
 				$text = $this->extract_text( $node );
 				if ( '' !== $text ) {
-					return $this->wrap_block( 'core/paragraph', array(), '<p>' . $text . '</p>' );
+					return $this->wrap_block( 'core/paragraph', array(), '<p>' . esc_html( $text ) . '</p>' );
 				}
 				return '';
 		}
