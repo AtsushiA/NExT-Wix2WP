@@ -442,8 +442,13 @@ class NExT_Wix2WP_API {
 	 */
 	private function resolve_rss_url() {
 		// HTML の link タグから RSS URL を取得する.
+		// リモート HTML 由来の URL は信頼できないため、内部ネットワーク等を指す URL
+		// (SSRF) を wp_http_validate_url() で拒否する.
 		$from_html = $this->find_rss_url_in_html();
-		if ( $from_html ) {
+		if ( $from_html && 0 === strpos( $from_html, '/' ) && 0 !== strpos( $from_html, '//' ) ) {
+			$from_html = $this->base_url . $from_html;
+		}
+		if ( $from_html && wp_http_validate_url( $from_html ) ) {
 			return $from_html;
 		}
 
