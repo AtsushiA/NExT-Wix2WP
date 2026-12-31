@@ -1,6 +1,6 @@
 {
 	"name": "next-wix2wp",
-	"version": "1.0.2",
+	"version": "1.0.3",
 	"description": "WixブログをWordPressの投稿としてインポートするWP-CLIプラグイン",
 	"private": true,
 	"license": "GPL-2.0-or-later",
