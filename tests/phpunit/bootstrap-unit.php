@@ -61,5 +61,6 @@ if ( ! class_exists( 'WP_Error' ) ) {
 }
 
 // テスト対象のクラスを読み込む。
+require_once $plugin_dir . '/includes/class-wix-api.php';
 require_once $plugin_dir . '/includes/class-image.php';
 require_once $plugin_dir . '/includes/class-converter.php';

@@ -57,6 +57,11 @@ class ConverterTest extends TestCase {
 				return wp_json_encode_stub( $data );
 			}
 		);
+		Functions\when( 'serialize_block_attributes' )->alias(
+			static function ( $attrs ) {
+				return serialize_block_attributes_stub( $attrs );
+			}
+		);
 		Functions\when( 'wp_strip_all_tags' )->alias(
 			static function ( $text ) {
 				return trim( wp_strip_all_tags_stub( $text ) );
@@ -325,6 +330,55 @@ class ConverterTest extends TestCase {
 		$this->assertStringContainsString( '<!-- wp:core/paragraph -->', $out );
 		$this->assertStringContainsString( 'fallback text', $out );
 	}
+
+	/**
+	 * 未対応ノードのフォールバック段落でテキストが HTML エスケープされること（セキュリティ）。
+	 */
+	public function test_unknown_node_fallback_escapes_html(): void {
+		$rich = array(
+			'nodes' => array(
+				array(
+					'type'  => 'SOME_FUTURE_TYPE',
+					'nodes' => array(
+						array(
+							'type'     => 'TEXT',
+							'textData' => array( 'text' => '<img src=x onerror=alert(1)>' ),
+						),
+					),
+				),
+			),
+		);
+
+		$out = $this->converter->convert( $rich );
+
+		$this->assertStringContainsString( '&lt;img src=x onerror=alert(1)&gt;', $out );
+		$this->assertStringNotContainsString( '<img', $out );
+	}
+
+	/**
+	 * ブロック属性に含まれる "-->" や "<script>" でブロックコメントを閉じられないこと（セキュリティ）。
+	 */
+	public function test_block_attributes_cannot_break_out_of_comment(): void {
+		$rich = array(
+			'nodes' => array(
+				array(
+					'type' => 'VIDEO',
+					'data' => array( 'url' => 'https://example.com/--><script>alert(1)</script>' ),
+				),
+			),
+		);
+
+		$out = $this->converter->convert( $rich );
+
+		// 開始ブロックコメント（1 行目）だけを検証する（本文側は esc_url の責務）.
+		$opening = strtok( $out, "\n" );
+
+		$this->assertStringStartsWith( '<!-- wp:core/embed {', $opening );
+		$this->assertStringEndsWith( '} -->', $opening );
+		$this->assertSame( 1, substr_count( $opening, '-->' ) );
+		$this->assertStringNotContainsString( '<script>', $opening );
+		$this->assertStringContainsString( '\\u002d\\u002d\\u003e', $opening );
+	}
 }
 
 /**
@@ -345,4 +399,20 @@ function wp_json_encode_stub( $data ) {
  */
 function wp_strip_all_tags_stub( $text ) {
 	return preg_replace( '/<[^>]*>/', '', (string) $text );
+}
+
+/**
+ * serialize_block_attributes スタブ実体（WordPress コアの実装と同等）。
+ *
+ * @param array $block_attributes ブロック属性。
+ * @return string
+ */
+function serialize_block_attributes_stub( $block_attributes ) {
+	$encoded = (string) json_encode( $block_attributes, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+	$encoded = preg_replace( '/--/', '\\u002d\\u002d', $encoded );
+	$encoded = preg_replace( '/</', '\\u003c', $encoded );
+	$encoded = preg_replace( '/>/', '\\u003e', $encoded );
+	$encoded = preg_replace( '/&/', '\\u0026', $encoded );
+	$encoded = preg_replace( '/\\\\"/', '\\u0022', $encoded );
+	return $encoded;
 }

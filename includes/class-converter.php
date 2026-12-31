@@ -90,9 +90,10 @@ class NExT_Wix2WP_Converter {
 				return $this->convert_link_preview( $node );
 			default:
 				// 未対応ノードはテキストを抽出して paragraph に.
+				// extract_text() は Wix 由来の生テキストを返すため必ずエスケープする.
 				$text = $this->extract_text( $node );
 				if ( '' !== $text ) {
-					return $this->wrap_block( 'core/paragraph', array(), '<p>' . $text . '</p>' );
+					return $this->wrap_block( 'core/paragraph', array(), '<p>' . esc_html( $text ) . '</p>' );
 				}
 				return '';
 		}
@@ -242,7 +243,7 @@ class NExT_Wix2WP_Converter {
 		$gallery_attrs = empty( $ids ) ? array() : array( 'ids' => $ids );
 		$inner_html    = implode( "\n", $inner_blocks );
 
-		return '<!-- wp:gallery ' . ( empty( $gallery_attrs ) ? '' : wp_json_encode( $gallery_attrs ) . ' ' )
+		return '<!-- wp:gallery ' . ( empty( $gallery_attrs ) ? '' : serialize_block_attributes( $gallery_attrs ) . ' ' )
 			. "-->\n"
 			. '<figure class="wp-block-gallery">' . "\n"
 			. $inner_html . "\n"
@@ -458,7 +459,9 @@ class NExT_Wix2WP_Converter {
 	 * @return string
 	 */
 	private function wrap_block( $block_name, $attrs, $inner_html ) {
-		$attrs_str = empty( $attrs ) ? '' : ' ' . wp_json_encode( $attrs );
+		// serialize_block_attributes() は "--" や "<" ">" をエスケープするため、
+		// Wix 由来の URL 等でブロックコメント（<!-- ... -->）を閉じられることを防げる.
+		$attrs_str = empty( $attrs ) ? '' : ' ' . serialize_block_attributes( $attrs );
 		return "<!-- wp:{$block_name}{$attrs_str} -->\n"
 			. $inner_html
 			. "\n<!-- /wp:{$block_name} -->";
