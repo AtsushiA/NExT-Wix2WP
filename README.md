@@ -246,8 +246,8 @@ composer run test:integration
 
 ```bash
 # リリース例
-git tag 1.0.1
-git push origin 1.0.1
+git tag 1.0.2
+git push origin 1.0.2
 ```
 
 ---
